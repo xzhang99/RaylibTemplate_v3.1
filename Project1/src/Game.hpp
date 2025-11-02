@@ -1,10 +1,8 @@
 #include "raylib.h"
 #include "raymath.h"
 #include <string>
-#include <algorithm>
-#include <ranges>
-#include <vector>
 
+constexpr auto WINDOW_TITLE = "My Game Title";
 constexpr auto WINDOW_WIDTH = 1080;
 constexpr auto WINDOW_HEIGHT = 720;
 constexpr auto BACKGROUND_COLOR = BLACK;
@@ -15,14 +13,15 @@ class Game{
 
 	}
 
-	void render() const{
+	void render(){
 		BeginDrawing();
 		ClearBackground(BACKGROUND_COLOR);
+
 		EndDrawing();
 	}
 
 public:
-	Game(std::string title, int width, int height, int fps = 0){
+	Game(const std::string& title, int width, int height, int fps = 0){		
 		InitWindow(width, height, title.c_str());
 		if(fps < 1){
 			int hz = GetMonitorRefreshRate(GetCurrentMonitor());
