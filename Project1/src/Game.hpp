@@ -14,15 +14,15 @@ constexpr int PLAYER_HEIGHT = 50;
 struct Player{
 	int maxLives = 3;
 	float speed = 300.0f;
-
 	Color color = BLUE;
 	Rectangle boundingBox;
 	Vector2 position;
 
-
-	void Rectangle(){
+	Rectangle getbounds(){
 		boundingBox = {position.x, position.y, PLAYER_WIDTH, PLAYER_HEIGHT};
+		return boundingBox;
 	}
+
 	void update(float dt){
 		if(IsKeyDown(KEY_RIGHT)){
 			position.x += speed * dt;
@@ -57,9 +57,9 @@ struct Enemy{
 	std::vector <Rectangle> enemies;
 	Color color = RED;
 	float speed = 100.0f;
-	float acceleration;
 	float height;
 	float width;
+	int acceleration;
 	int minEnemyNumber = 10;
 	Rectangle boundingBox;
 	Vector2 position;
@@ -78,10 +78,11 @@ struct Enemy{
 	}
 
 	void update(float dt){
-		acceleration = (GetRandomValue(0, 10));
+		;
 
 		for(auto& enemy : enemies){
-			enemy.y += speed * acceleration * dt;
+			acceleration = (GetRandomValue(5, 10));
+			enemy.y += speed * dt * acceleration;
 		}
 		std::erase_if(enemies, [](const Rectangle& enemy){
 			return enemy.y > WINDOW_HEIGHT;
@@ -148,6 +149,10 @@ struct Stars{
 //	std::vector<Rectangle> bullets;
 //	Color color = YELLOW;
 //	float speed = 500.0f;
+//
+//	Rectangle getbounds(){
+//
+//	}
 //	void update(float dt){
 //		for(auto &bullet : bullets){
 //			bullet.y -= speed * dt;
@@ -173,70 +178,63 @@ class Game{
 	Enemy enemy;
 	Stars stars;
 	GameState gameState = PLAYING;
-
 	/*Bullet bullet;*/
+
 	void update(float dt){
-			checkCollision();
+		if(gameState == PLAYING){
+			checkCollision(dt);
 			stars.update(dt);
 			player.update(dt);
 			enemy.update(dt);
-			
-		if(gameState == GAMEOVER){
-			checkInput();
+		}else if(gameState == GAMEOVER){
+			stars.update(dt);
+			if(IsKeyPressed(KEY_R)){
+				gameState = PLAYING;
+				reset();
+			}else if(IsKeyDown(KEY_ESCAPE)){
+				CloseWindow();
+			}
 		}
 		
 		/*bullet.update(dt);*/
 	}
-
 	void render(){
 		BeginDrawing();
 		ClearBackground(BACKGROUND_COLOR);
-		if(gameState == PLAYING){
 			renderUI();
 			stars.render();
 			player.render();
 			enemy.render();
-			
-		}
-		if(gameState == GAMEOVER){
-			/*renderUI();*/
-		}
-		
-	
 		EndDrawing();
 	}
 
 	void renderUI(){
-		if(GameState :: PLAYING){
+		if(gameState == PLAYING){
 			DrawText(TextFormat("Lives: %d", player.maxLives), 10, 10, 20, WHITE);
-		} /*else if(GameState :: GAMEOVER){
+		}else if(gameState == GAMEOVER){
 			DrawText("Press R to Restart", WINDOW_WIDTH / 2 - 150, WINDOW_HEIGHT / 2, 20, WHITE);
 			DrawText("Press ESC to quit the game", WINDOW_WIDTH / 2 - 159, (WINDOW_HEIGHT / 2 + 50),20, WHITE);
-		}*/
+		}
 	}
-
-	void checkCollision(){
-		for(const auto &enemyRect : enemy.enemies){
-			if(CheckCollisionRecs(player.boundingBox, enemy.getbounds())){
+	
+	//check collision between player and enemy
+	void checkCollision(float dt){
+		for(const auto& enemyRect : enemy.enemies){
+			if(CheckCollisionRecs(player.getbounds(), enemyRect)){
+				//remove the enemy that collided with the player
+				std::erase_if(enemy.enemies, [&](const Rectangle& e){
+					return e.x == enemyRect.x && e.y == enemyRect.y;
+				});
 				player.takeDamage();
 				if(player.maxLives <= 0){
 					gameState = GAMEOVER;
 				}
 			}
+			
 		}
+	
 	}
-
-	void checkInput(){
-		if(GameState :: GAMEOVER){
-			if(IsKeyPressed(KEY_ESCAPE)){
-				CloseWindow();
-			} else if(IsKeyPressed(KEY_R)){
-				reset();
-				gameState = PLAYING;
-			}
-		}
-	}
-
+			
 	void reset(){
 		stars.reset();
 		player.reset();
@@ -258,7 +256,6 @@ public:
 	~Game(){
 		CloseWindow();
 	}
-
 	void run(){
 		while(!WindowShouldClose()){
 			auto dt = GetFrameTime();
