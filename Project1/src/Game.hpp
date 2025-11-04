@@ -145,28 +145,33 @@ struct Stars{
 	}
 };
 
-//struct Bullet{
-//	std::vector<Rectangle> bullets;
-//	Color color = YELLOW;
-//	float speed = 500.0f;
-//
-//	Rectangle getbounds(){
-//
-//	}
-//	void update(float dt){
-//		for(auto &bullet : bullets){
-//			bullet.y -= speed * dt;
-//		}
-//	}
-//	void render() const{
-//		for(const auto &bullet : bullets){
-//			DrawRectangleRec(bullet, color);
-//		}
-//	}
-//	void reset(){
-//		
-//	}
-//};
+struct Bullet{
+	std::vector<Rectangle> bullets;
+	Color color = YELLOW;
+	float speed = 500.0f;
+	Vector2 position;
+	Rectangle boundingbox;
+
+	void update(float dt){
+		for(auto &bullet : bullets){
+			bullet.y -= speed * dt;
+		}
+		//remove bullets that go off the screen
+		std::erase_if(bullets, [](const Rectangle& bullet){
+			return bullet.y < 0;
+					  });
+	}
+
+	void render() const{
+		for(const auto &bullet : bullets){
+			DrawRectangleRec(bullet, color);
+		}
+	}
+
+	void reset(){
+		bullets.clear();
+	}
+};
 
 enum GameState{
 	PLAYING,
@@ -178,11 +183,18 @@ class Game{
 	Enemy enemy;
 	Stars stars;
 	GameState gameState = PLAYING;
-	/*Bullet bullet;*/
+	Bullet bullets;
 
 	void update(float dt){
 		if(gameState == PLAYING){
+			if(IsKeyPressed(KEY_SPACE)){
+				Rectangle bullet = {player.position.x + PLAYER_WIDTH / 2 - 5, player.position.y, 10, 20};
+				bullets.bullets.push_back(bullet);
+				
+			}
+			
 			checkCollision(dt);
+			bullets.update(dt);
 			stars.update(dt);
 			player.update(dt);
 			enemy.update(dt);
@@ -201,10 +213,11 @@ class Game{
 	void render(){
 		BeginDrawing();
 		ClearBackground(BACKGROUND_COLOR);
-			renderUI();
 			stars.render();
 			player.render();
+			bullets.render();
 			enemy.render();
+			renderUI();
 		EndDrawing();
 	}
 
@@ -221,7 +234,7 @@ class Game{
 	void checkCollision(float dt){
 		for(const auto& enemyRect : enemy.enemies){
 			if(CheckCollisionRecs(player.getbounds(), enemyRect)){
-				//remove the enemy that collided with the player
+				//iftrueremove the enemy that collided with the bullet
 				std::erase_if(enemy.enemies, [&](const Rectangle& e){
 					return e.x == enemyRect.x && e.y == enemyRect.y;
 				});
@@ -229,6 +242,15 @@ class Game{
 				if(player.maxLives <= 0){
 					gameState = GAMEOVER;
 				}
+			}
+			//for each bullet check collision with enemy
+			for(const auto& bullets : bullets.bullets){
+				if(CheckCollisionRecs(bullets, enemyRect)){
+				//iftrueremove the enemy that collided with the bullet from the enemy
+					std::erase_if(enemy.enemies, [&](const Rectangle& e){
+						return e.x == enemyRect.x && e.y == enemyRect.y;
+								  });
+			}
 			}
 			
 		}
@@ -239,8 +261,7 @@ class Game{
 		stars.reset();
 		player.reset();
 		enemy.reset();
-		
-		/*bullet.reset();*/
+		bullets.reset();
 	}
 public:
 	Game(const std::string& title, int width, int height, int fps = 0){		
