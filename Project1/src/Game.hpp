@@ -10,6 +10,7 @@ constexpr auto WINDOW_HEIGHT =720;
 constexpr auto BACKGROUND_COLOR = DARKBLUE;
 constexpr int PLAYER_WIDTH = 50;
 constexpr int PLAYER_HEIGHT = 50;
+
 struct Player{
 	int maxLives = 3;
 	float speed = 300.0f;
@@ -57,20 +58,39 @@ struct Enemy{
 	Color color = RED;
 	float speed = 100.0f;
 	float acceleration;
+	float height;
+	float width;
+	int minEnemyNumber = 10;
 	Rectangle boundingBox;
 	Vector2 position;
-	float width;
-	float height;
+
+	static Rectangle createEnemy(){
+		float width = (static_cast<float>(GetRandomValue(30, 80)));
+		float height = (static_cast<float>(GetRandomValue(30, 80)));
+		float x = static_cast<float>(GetRandomValue(0, WINDOW_WIDTH - static_cast<int>(width)));
+		float y = static_cast<float>(0);
+		return Rectangle{x, y, width, height};
+	}
+
+	Rectangle getbounds(){
+		boundingBox = {position.x, position.y, width, height};
+		return boundingBox;
+	}
+
 	void update(float dt){
 		acceleration = (GetRandomValue(0, 10));
-		for(auto &enemy : enemies){
+
+		for(auto& enemy : enemies){
 			enemy.y += speed * acceleration * dt;
-			if(enemy.y > WINDOW_HEIGHT){
-				enemy.x = static_cast<float>(GetRandomValue(0, WINDOW_WIDTH - enemy.width));
-				enemy.y = (height);
+		}
+		std::erase_if(enemies, [](const Rectangle& enemy){
+			return enemy.y > WINDOW_HEIGHT;
+					  });
+		
+		while(enemies.size() < minEnemyNumber){
+			spawnEnemies();
 			}
 		}
-	}
 
 	void render() const{
 		for(auto& enemy : enemies){
@@ -80,15 +100,12 @@ struct Enemy{
 
 	void reset(){
 		enemies.clear();
-		auto generateEnemy =[]() {
-			return Rectangle{
-				static_cast<float>(GetRandomValue(0, WINDOW_WIDTH - 50)),
-				static_cast<float>(GetRandomValue(0, WINDOW_HEIGHT / 2)),
-				static_cast<float>(GetRandomValue(20, 50)),
-				static_cast<float>(GetRandomValue(20, 50))
-			};
-			};
-		std::generate_n(std::back_inserter(enemies), 10, generateEnemy);
+		std::generate_n(std::back_inserter(enemies), minEnemyNumber, createEnemy);
+		
+	}
+
+	void spawnEnemies(){
+		enemies.push_back(createEnemy());
 	}
 };
 
@@ -127,24 +144,24 @@ struct Stars{
 	}
 };
 
-struct Bullet{
-	std::vector<Rectangle> bullets;
-	Color color = YELLOW;
-	float speed = 500.0f;
-	void update(float dt){
-		for(auto &bullet : bullets){
-			bullet.y -= speed * dt;
-		}
-	}
-	void render() const{
-		for(const auto &bullet : bullets){
-			DrawRectangleRec(bullet, color);
-		}
-	}
-	void reset(){
-		
-	}
-};
+//struct Bullet{
+//	std::vector<Rectangle> bullets;
+//	Color color = YELLOW;
+//	float speed = 500.0f;
+//	void update(float dt){
+//		for(auto &bullet : bullets){
+//			bullet.y -= speed * dt;
+//		}
+//	}
+//	void render() const{
+//		for(const auto &bullet : bullets){
+//			DrawRectangleRec(bullet, color);
+//		}
+//	}
+//	void reset(){
+//		
+//	}
+//};
 
 enum GameState{
 	PLAYING,
@@ -160,9 +177,10 @@ class Game{
 	/*Bullet bullet;*/
 	void update(float dt){
 			checkCollision();
+			stars.update(dt);
 			player.update(dt);
 			enemy.update(dt);
-			stars.update(dt);
+			
 		if(gameState == GAMEOVER){
 			checkInput();
 		}
@@ -175,9 +193,10 @@ class Game{
 		ClearBackground(BACKGROUND_COLOR);
 		if(gameState == PLAYING){
 			renderUI();
+			stars.render();
 			player.render();
 			enemy.render();
-			stars.render();
+			
 		}
 		if(gameState == GAMEOVER){
 			/*renderUI();*/
@@ -198,7 +217,7 @@ class Game{
 
 	void checkCollision(){
 		for(const auto &enemyRect : enemy.enemies){
-			if(CheckCollisionRecs(player.boundingBox, enemyRect)){
+			if(CheckCollisionRecs(player.boundingBox, enemy.getbounds())){
 				player.takeDamage();
 				if(player.maxLives <= 0){
 					gameState = GAMEOVER;
@@ -219,9 +238,10 @@ class Game{
 	}
 
 	void reset(){
+		stars.reset();
 		player.reset();
 		enemy.reset();
-		stars.reset();
+		
 		/*bullet.reset();*/
 	}
 public:
