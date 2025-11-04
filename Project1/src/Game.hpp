@@ -15,12 +15,11 @@ struct Player{
 	int maxLives = 3;
 	float speed = 300.0f;
 	Color color = BLUE;
-	Rectangle boundingBox;
+	
 	Vector2 position;
 
 	Rectangle getbounds(){
-		boundingBox = {position.x, position.y, PLAYER_WIDTH, PLAYER_HEIGHT};
-		return boundingBox;
+		return {position.x, position.y, PLAYER_WIDTH, PLAYER_HEIGHT};
 	}
 
 	void update(float dt){
@@ -73,12 +72,10 @@ struct Enemy{
 	}
 
 	Rectangle getbounds(){
-		boundingBox = {position.x, position.y, width, height};
-		return boundingBox;
+		return {position.x, position.y, width, height};
 	}
 
 	void update(float dt){
-		;
 
 		for(auto& enemy : enemies){
 			acceleration = (GetRandomValue(5, 10));
@@ -193,18 +190,17 @@ class Game{
 				
 			}
 			
-			checkCollision(dt);
+			
 			bullets.update(dt);
 			stars.update(dt);
 			player.update(dt);
 			enemy.update(dt);
+			checkCollision();
 		}else if(gameState == GAMEOVER){
 			stars.update(dt);
 			if(IsKeyPressed(KEY_R)){
 				gameState = PLAYING;
 				reset();
-			}else if(IsKeyDown(KEY_ESCAPE)){
-				CloseWindow();
 			}
 		}
 		
@@ -231,7 +227,7 @@ class Game{
 	}
 	
 	//check collision between player and enemy
-	void checkCollision(float dt){
+	void checkCollision(){
 		for(const auto& enemyRect : enemy.enemies){
 			if(CheckCollisionRecs(player.getbounds(), enemyRect)){
 				//iftrueremove the enemy that collided with the bullet
@@ -266,13 +262,13 @@ class Game{
 public:
 	Game(const std::string& title, int width, int height, int fps = 0){		
 		InitWindow(width, height, title.c_str());
-		reset();
 		if(fps < 1){
 			int hz = GetMonitorRefreshRate(GetCurrentMonitor());
 			SetTargetFPS(hz > 0 ? hz : 60); // default to 60 FPS if monitor refresh rate is unknown
 		} else{
 			SetTargetFPS(fps);
 		}
+		reset();
 	}
 	~Game(){
 		CloseWindow();
